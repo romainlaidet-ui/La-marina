@@ -1043,18 +1043,15 @@
             onReservationsUpdated();
         }
 
-        // Envoi d'une notification push instantanée via ntfy.sh (sans bloquer la réservation)
+        // Envoi d'une notification push instantanée via ntfy.sh (sans en-têtes CORS bloquants)
         async function sendAdminNotification(name, startDate, endDate) {
             if (!NTFY_TOPIC) return;
             try {
+                const title = encodeURIComponent('La Marina - Nouvelle reservation');
                 const message = `Nouvelle demande de ${name}\nDu ${formatShortDate(startDate)} au ${formatShortDate(endDate)} (${formatDuration(startDate, endDate)})`;
-                await fetch(`https://ntfy.sh/${encodeURIComponent(NTFY_TOPIC)}`, {
+                const url = `https://ntfy.sh/${encodeURIComponent(NTFY_TOPIC)}?title=${title}&priority=default&tags=calendar,house`;
+                await fetch(url, {
                     method: 'POST',
-                    headers: {
-                        'Title': 'La Marina - Nouvelle reservation',
-                        'Priority': 'default',
-                        'Tags': 'calendar,house'
-                    },
                     body: message
                 });
             } catch (err) {
