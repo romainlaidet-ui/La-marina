@@ -559,6 +559,8 @@
 
         const ADMIN_PASSWORD = 'marinafricaud';
         const STORAGE_KEY = 'la_marina_reservations_v1';
+        // Canal secret ntfy.sh pour les notifications push sur téléphone (à personnaliser si souhaité)
+        const NTFY_TOPIC = 'la-marina-sables-784512';
 
         let db = null;
         let isFirestoreLive = false;
@@ -1041,6 +1043,25 @@
             onReservationsUpdated();
         }
 
+        // Envoi d'une notification push instantanée via ntfy.sh (sans bloquer la réservation)
+        async function sendAdminNotification(name, startDate, endDate) {
+            if (!NTFY_TOPIC) return;
+            try {
+                const message = `Nouvelle demande de ${name}\nDu ${formatShortDate(startDate)} au ${formatShortDate(endDate)} (${formatDuration(startDate, endDate)})`;
+                await fetch(`https://ntfy.sh/${encodeURIComponent(NTFY_TOPIC)}`, {
+                    method: 'POST',
+                    headers: {
+                        'Title': 'La Marina - Nouvelle reservation',
+                        'Priority': 'default',
+                        'Tags': 'calendar,house'
+                    },
+                    body: message
+                });
+            } catch (err) {
+                console.warn('Notification ntfy non envoyée :', err);
+            }
+        }
+
         async function approveReservation(id) {
             if (isFirestoreLive && db) {
                 try {
@@ -1271,6 +1292,8 @@
 
             try {
                 await createReservation(name, selectedStart, selectedEnd, 'pending');
+                // Déclenche la notification téléphone pour les administrateurs
+                sendAdminNotification(name, selectedStart, selectedEnd);
                 nameInput.value = '';
                 selectedStart = null;
                 selectedEnd = null;
