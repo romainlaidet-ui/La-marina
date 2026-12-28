@@ -4,15 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>La Marina - Calendrier Partagé</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Firebase v10 Compat SDK (App + Firestore) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script>
@@ -100,10 +96,8 @@
 </head>
 <body class="text-slate-800 antialiased selection:bg-ocean-200 selection:text-ocean-900 pb-12">
 
-    <!-- Conteneur des Notifications Toast -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
 
-    <!-- Bandeau panoramique lumineux : La Grande Plage des Sables-d'Olonne -->
     <header class="wave-header bg-sky-200 text-ocean-950 shadow-lg min-h-[150px] sm:min-h-[164px] flex flex-col justify-between">
         <div class="absolute inset-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
             <svg class="w-full h-full object-cover" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
@@ -131,30 +125,22 @@
                     </linearGradient>
                 </defs>
 
-                <!-- Ciel bleu clair -->
                 <rect width="1200" height="240" fill="url(#sables-sky)"/>
-
-                <!-- Nuages -->
                 <g fill="#ffffff" opacity="0.72">
                     <ellipse cx="520" cy="42" rx="46" ry="11"/>
                     <ellipse cx="545" cy="36" rx="28" ry="11"/>
                     <ellipse cx="835" cy="34" rx="52" ry="10"/>
                     <ellipse cx="1120" cy="48" rx="40" ry="9"/>
                 </g>
-
-                <!-- Soleil doré -->
                 <circle cx="965" cy="58" r="56" fill="#fef08a" opacity="0.38"/>
                 <circle cx="965" cy="58" r="36" fill="#fde047" opacity="0.55"/>
                 <circle cx="965" cy="58" r="25" fill="url(#sables-sun)" stroke="#fffbeb" stroke-width="2.5"/>
-
-                <!-- Mouettes -->
                 <g stroke="#0c4a6e" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.72">
                     <path d="M745,46 Q753,38 761,46 Q769,38 777,46"/>
                     <path d="M792,31 Q798,25 804,31 Q810,25 816,31" stroke-width="1.8"/>
                     <path d="M1050,36 Q1057,29 1064,36 Q1071,29 1078,36" stroke-width="1.9"/>
                 </g>
 
-                <!-- Promenade du Remblai -->
                 <g>
                     <rect x="0" y="114" width="1200" height="10" fill="#f8fafc"/>
                     <rect x="0" y="122" width="1200" height="4" fill="#cbd5e1"/>
@@ -183,7 +169,6 @@
                     </g>
                 </g>
 
-                <!-- Jetée et Phare -->
                 <g>
                     <path d="M1035,134 L1200,130 L1200,145 L1030,145 Z" fill="#334155"/>
                     <rect x="1096" y="74" width="18" height="56" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
@@ -193,10 +178,7 @@
                     <circle cx="1105" cy="68" r="3.5" fill="#fde047"/>
                 </g>
 
-                <!-- Océan Atlantique -->
                 <path d="M0,126 Q260,118 520,128 T1040,126 T1200,130 L1200,240 L0,240 Z" fill="url(#sables-sea)"/>
-
-                <!-- Voiliers -->
                 <g transform="translate(835, 92)">
                     <path d="M0,26 L38,26 L32,34 L6,34 Z" fill="#0f172a"/>
                     <path d="M19,0 L19,24 L36,24 Z" fill="#ffffff" stroke="#0284c7" stroke-width="1"/>
@@ -207,16 +189,11 @@
                     <path d="M18,2 L18,24 L34,24 Z" fill="#ffffff"/>
                     <path d="M16,7 L16,24 L4,24 Z" fill="#e0f2fe"/>
                 </g>
-
-                <!-- Vagues -->
                 <path d="M0,145 Q220,136 440,146 T880,144 T1200,149" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.82"/>
                 <path d="M120,156 Q340,150 560,158 T1020,155" stroke="#e0f2fe" stroke-width="2" fill="none" opacity="0.65"/>
-
-                <!-- Baie de sable doré -->
                 <path d="M0,162 Q290,152 590,170 T1160,192 L1200,196 L1200,240 L0,240 Z" fill="url(#sables-sand)"/>
                 <path d="M0,162 Q290,152 590,170 T1160,192 L1200,196" stroke="#ffffff" stroke-width="4.5" fill="none"/>
 
-                <!-- Cabines de plage rayées -->
                 <g transform="translate(565, 134)">
                     <rect x="0" y="12" width="28" height="26" fill="#ffffff" stroke="#0369a1" stroke-width="1" rx="1"/>
                     <rect x="4" y="12" width="5" height="26" fill="#0284c7"/>
@@ -263,7 +240,6 @@
 
         <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-3 relative z-10">
             <div class="flex items-center justify-between gap-3">
-                <!-- Pilule verre dépoli titre + statut -->
                 <div class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-white/85 backdrop-blur-md border border-white/90 shadow-md">
                     <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-ocean-800 text-amber-200 flex items-center justify-center shadow-inner shrink-0">
                         <i data-lucide="anchor" class="w-6 h-6 sm:w-7 sm:h-7"></i>
@@ -283,7 +259,6 @@
                     </div>
                 </div>
 
-                <!-- Bouton Administration -->
                 <button id="open-admin-btn" class="relative inline-flex items-center gap-2 px-3.5 py-2.5 sm:px-4 rounded-2xl bg-white/85 hover:bg-white active:scale-95 border border-white/90 backdrop-blur-md text-ocean-950 text-sm font-bold transition shadow-md cursor-pointer shrink-0">
                     <i data-lucide="lock" id="admin-btn-icon" class="w-4 h-4 text-ocean-700"></i>
                     <span class="hidden sm:inline">Administration</span>
@@ -293,7 +268,6 @@
             </div>
         </div>
 
-        <!-- Vague SVG inférieure -->
         <div class="w-full overflow-hidden leading-none relative z-10">
             <svg class="relative block w-full h-5 sm:h-6" viewBox="0 0 1200 120" preserveAspectRatio="none">
                 <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V95.8C59.71,118.11,140.83,94.17,208.18,70.28,247.34,56.39,285.15,63.16,321.39,56.44Z" fill="#fdfbf7"></path>
@@ -301,9 +275,7 @@
         </div>
     </header>
 
-    <!-- Contenu Principal -->
     <main class="max-w-5xl mx-auto px-4 sm:px-6 mt-2 sm:mt-4">
-        <!-- Légende des statuts -->
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4 px-1">
             <p class="text-xs font-medium text-ocean-800">
                 Calendrier partagé en temps réel entre tous les appareils
@@ -324,9 +296,7 @@
             </div>
         </div>
 
-        <!-- Grille Principale -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-            <!-- Calendrier -->
             <section class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-ocean-100/80 p-4 sm:p-6">
                 <div class="flex items-center justify-between mb-5">
                     <button id="prev-month" class="p-2.5 rounded-xl bg-ocean-50 hover:bg-ocean-100 text-ocean-800 transition active:scale-95 cursor-pointer" aria-label="Mois précédent">
@@ -341,7 +311,6 @@
                     </button>
                 </div>
 
-                <!-- Jours de la semaine (Lundi à Dimanche) -->
                 <div class="grid grid-cols-7 gap-1 sm:gap-2 mb-2 text-center">
                     <div class="text-[11px] sm:text-xs font-bold text-slate-400 uppercase py-1">Lun</div>
                     <div class="text-[11px] sm:text-xs font-bold text-slate-400 uppercase py-1">Mar</div>
@@ -352,10 +321,8 @@
                     <div class="text-[11px] sm:text-xs font-bold text-ocean-600 uppercase py-1">Dim</div>
                 </div>
 
-                <!-- Grille des jours -->
                 <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
 
-                <!-- Détail rapide au clic sur un jour occupé -->
                 <div id="day-info-banner" class="hidden mt-4 p-3 rounded-2xl border text-xs font-medium flex items-center justify-between gap-2"></div>
 
                 <p class="text-xs text-slate-500 mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5">
@@ -364,7 +331,6 @@
                 </p>
             </section>
 
-            <!-- Formulaire de Réservation -->
             <section class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-ocean-100/80 p-5 sm:p-6 lg:sticky lg:top-6">
                 <div class="flex items-center gap-2.5 mb-4">
                     <div class="w-9 h-9 rounded-xl bg-coral-50 text-coral-600 flex items-center justify-center">
@@ -439,7 +405,6 @@
             </section>
         </div>
 
-        <!-- Prochaines réservations -->
         <section class="mt-6 sm:mt-8 bg-white rounded-3xl shadow-sm border border-ocean-100/80 p-5 sm:p-6">
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-2.5">
@@ -455,7 +420,6 @@
         </section>
     </main>
 
-    <!-- Modale de Connexion Administration -->
     <div id="admin-auth-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
         <div id="admin-auth-backdrop" class="absolute inset-0 bg-ocean-900/50 backdrop-blur-sm"></div>
         <div class="relative bg-white rounded-3xl shadow-2xl border border-ocean-100 w-full max-w-sm p-6 animate-fade-up">
@@ -499,7 +463,6 @@
         </div>
     </div>
 
-    <!-- Tiroir d'Administration -->
     <div id="admin-overlay" class="fixed inset-0 bg-ocean-900/40 backdrop-blur-sm z-40 hidden transition-opacity"></div>
     <aside id="admin-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
         <div class="bg-gradient-to-r from-ocean-800 to-ocean-700 text-white p-5 flex items-center justify-between gap-2 shrink-0">
@@ -542,6 +505,7 @@
                     <span>Ajouter les exemples (Potter, Baba, Copains)</span>
                 </button>
             </div>
+
             <div id="admin-view-requests" class="space-y-3"></div>
             <div id="admin-view-confirmed" class="space-y-3 hidden"></div>
         </div>
@@ -559,11 +523,12 @@
 
         const ADMIN_PASSWORD = 'marinafricaud';
         const STORAGE_KEY = 'la_marina_reservations_v1';
-        // Canal secret ntfy.sh pour les notifications push sur téléphone (à personnaliser si souhaité)
         const NTFY_TOPIC = 'la-marina-sables-784512';
 
         let db = null;
         let isFirestoreLive = false;
+        let hasInitialSnapshot = false;
+        let knownReservationIds = new Set();
         let reservations = [];
         let currentDate = new Date();
         let selectedStart = null;
@@ -571,7 +536,6 @@
         let isAdminAuthenticated = false;
         let activeAdminTab = 'requests';
 
-        // Conversion d'une Date locale en chaîne YYYY-MM-DD sans décalage UTC
         function toLocalISO(date) {
             const y = date.getFullYear();
             const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -594,21 +558,24 @@
         }
 
         function diffNights(startISO, endISO) {
-            if (!startISO || !endISO || endISO <= startISO) return 0;
-            const msPerDay = 24 * 60 * 60 * 1000;
-            return Math.round((parseLocalISO(endISO) - parseLocalISO(startISO)) / msPerDay);
+            if (!startISO || !endISO) return 0;
+            const ms = parseLocalISO(endISO) - parseLocalISO(startISO);
+            return Math.max(0, Math.round(ms / (1000 * 60 * 60 * 24)));
         }
 
         function formatDuration(startISO, endISO) {
             const nights = diffNights(startISO, endISO);
-            const days = nights > 0 ? nights + 1 : 0;
-            return `${nights} nuit${nights > 1 ? 's' : ''} · ${days} jour${days > 1 ? 's' : ''}`;
+            const days = nights + 1;
+            const nightLabel = nights > 1 ? 'nuits' : 'nuit';
+            const dayLabel = days > 1 ? 'jours' : 'jour';
+            return `${nights} ${nightLabel} · ${days} ${dayLabel}`;
         }
 
         function loadFromLocalStorage() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                return raw ? JSON.parse(raw) : [];
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
             } catch (err) {
                 console.error('Erreur lecture localStorage :', err);
                 return [];
@@ -620,6 +587,72 @@
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
             } catch (err) {
                 console.error('Erreur sauvegarde localStorage :', err);
+            }
+        }
+
+        function playAlertChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(660, ctx.currentTime);
+                osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.35);
+            } catch (_) {
+                // Ignorer si l'audio est bloqué par le navigateur
+            }
+        }
+
+        async function sendAdminNotification(name, startDate, endDate) {
+            const title = `La Marina - Demande de ${name}`;
+            const message = `Du ${formatShortDate(startDate)} au ${formatShortDate(endDate)} (${formatDuration(startDate, endDate)})`;
+
+            showToast(`Nouvelle demande de ${name} : ${message}`, 'info');
+            playAlertChime();
+
+            if (!NTFY_TOPIC) return false;
+
+            // 1) Méthode officielle ntfy.sh : POST JSON sur la racine https://ntfy.sh/
+            // (pas d'en-tête personnalisé -> pas de blocage CORS preflight)
+            try {
+                const response = await fetch('https://ntfy.sh/', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        topic: NTFY_TOPIC,
+                        title: title,
+                        message: message,
+                        priority: 4,
+                        tags: ['calendar', 'beach_umbrella']
+                    })
+                });
+                if (response.ok) return true;
+            } catch (err) {
+                console.warn('POST JSON ntfy échoué, tentative de secours GET /publish :', err);
+            }
+
+            // 2) Secours automatique : GET sur /publish (fonctionne même si le POST est bloqué)
+            try {
+                const params = new URLSearchParams({
+                    title: title,
+                    message: message,
+                    priority: '4'
+                });
+                await fetch(`https://ntfy.sh/${NTFY_TOPIC}/publish?${params.toString()}`, {
+                    method: 'GET',
+                    mode: 'no-cors'
+                });
+                return true;
+            } catch (err2) {
+                console.error('Échec total de la notification ntfy :', err2);
+                return false;
             }
         }
 
@@ -667,18 +700,14 @@
                 toast.style.transform = 'translateX(20px)';
                 toast.style.transition = 'all 0.25s ease';
                 setTimeout(() => toast.remove(), 250);
-            }, 3500);
+            }, 3800);
         }
 
         function getDayOccupancy(isoStr) {
             const active = reservations.filter(r => r.status === 'confirmed' || r.status === 'pending');
-            // Un séjour occupe la matinée si startDate < isoStr <= endDate
-            // (il est là au réveil / il part le matin)
             const morningCandidates = active.filter(r => r.startDate < isoStr && isoStr <= r.endDate);
             const morning = morningCandidates.find(r => r.status === 'confirmed') || morningCandidates[0] || null;
 
-            // Un séjour occupe la soirée/nuit si startDate <= isoStr < endDate
-            // (il arrive l'après-midi / il passe la nuit)
             const eveningCandidates = active.filter(r => r.startDate <= isoStr && isoStr < r.endDate);
             const evening = eveningCandidates.find(r => r.status === 'confirmed') || eveningCandidates[0] || null;
 
@@ -686,15 +715,14 @@
         }
 
         function getBookingColorHex(booking) {
-            if (!booking) return '#ecfeff'; // cyan-50 (libre)
-            return booking.status === 'confirmed' ? '#059669' : '#fbbf24'; // emerald-600 / amber-400
+            if (!booking) return '#ecfeff';
+            return booking.status === 'confirmed' ? '#059669' : '#fbbf24';
         }
 
         function hasOverlap(startISO, endISO) {
             if (!startISO || !endISO || endISO <= startISO) return false;
             return reservations.some(r => {
                 if (r.status !== 'confirmed' && r.status !== 'pending') return false;
-                // Inégalité stricte sur les intervalles de nuitées [start, end)
                 return startISO < r.endDate && endISO > r.startDate;
             });
         }
@@ -715,7 +743,7 @@
             label.textContent = new Date(year, month, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 
             const firstOfMonth = new Date(year, month, 1);
-            const offset = (firstOfMonth.getDay() + 6) % 7; // Lundi = 0, Dimanche = 6
+            const offset = (firstOfMonth.getDay() + 6) % 7;
             const daysInMonth = new Date(year, month + 1, 0).getDate();
             const todayISO = toLocalISO(new Date());
 
@@ -761,7 +789,6 @@
                     classes += 'border-slate-300 cursor-pointer hover:opacity-95 shadow-xs';
                     textClass = 'text-slate-900 bg-white/85 px-1.5 py-0.5 rounded-md shadow-xs leading-none';
                     badgeText = `${morning.name} / ${evening.name}`;
-                    btn.title = `Départ ${morning.name} le matin / Arrivée ${evening.name} l'après-midi`;
                     btn.addEventListener('click', () => showBookingBanner(morning, evening));
                 } else if (isArrivalOnly) {
                     const rightHex = getBookingColorHex(evening);
@@ -769,7 +796,6 @@
                     classes += 'border-cyan-300 cursor-pointer hover:opacity-95';
                     textClass = 'text-slate-900 bg-white/85 px-1.5 py-0.5 rounded-md leading-none';
                     badgeText = `→ ${evening.name}`;
-                    btn.title = `Matin libre · Arrivée ${evening.name} l'après-midi (cliquer pour finir un séjour ce jour)`;
                     btn.addEventListener('click', () => {
                         showBookingBanner(null, evening);
                         if (!isPast) handleDayClick(iso);
@@ -780,7 +806,6 @@
                     classes += 'border-cyan-300 cursor-pointer hover:opacity-95';
                     textClass = 'text-slate-900 bg-white/85 px-1.5 py-0.5 rounded-md leading-none';
                     badgeText = `${morning.name} →`;
-                    btn.title = `Départ ${morning.name} le matin · Nuit libre ! (cliquer pour arriver ce jour)`;
                     btn.addEventListener('click', () => {
                         showBookingBanner(morning, null);
                         if (!isPast) handleDayClick(iso);
@@ -862,10 +887,9 @@
 
         function handleDayClick(iso) {
             document.getElementById('form-error').classList.add('hidden');
-            const { morning, evening } = getDayOccupancy(iso);
+            const { evening } = getDayOccupancy(iso);
 
             if (!selectedStart || (selectedStart && selectedEnd)) {
-                // Pour démarrer un séjour ce jour, il faut que la nuit soit libre (pas d'arrivée le soir)
                 if (evening) {
                     showToast('Cette nuit est déjà occupée. Choisissez un jour libre ou un jour de départ.', 'warning');
                     return;
@@ -1043,22 +1067,6 @@
             onReservationsUpdated();
         }
 
-        // Envoi d'une notification push instantanée via ntfy.sh (sans en-têtes CORS bloquants)
-        async function sendAdminNotification(name, startDate, endDate) {
-            if (!NTFY_TOPIC) return;
-            try {
-                const title = encodeURIComponent('La Marina - Nouvelle reservation');
-                const message = `Nouvelle demande de ${name}\nDu ${formatShortDate(startDate)} au ${formatShortDate(endDate)} (${formatDuration(startDate, endDate)})`;
-                const url = `https://ntfy.sh/${encodeURIComponent(NTFY_TOPIC)}?title=${title}&priority=default&tags=calendar,house`;
-                await fetch(url, {
-                    method: 'POST',
-                    body: message
-                });
-            } catch (err) {
-                console.warn('Notification ntfy non envoyée :', err);
-            }
-        }
-
         async function approveReservation(id) {
             if (isFirestoreLive && db) {
                 try {
@@ -1103,7 +1111,6 @@
             showToast('Exemples ajoutés (Potter, Baba, Copains) !', 'success');
         }
 
-        // Auth & Tiroir Administration
         const authModal = document.getElementById('admin-auth-modal');
         const authForm = document.getElementById('admin-auth-form');
         const authInput = document.getElementById('admin-password-input');
@@ -1208,7 +1215,6 @@
             }
         });
 
-        // Navigation calendrier
         document.getElementById('prev-month').addEventListener('click', () => {
             currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
             renderCalendar();
@@ -1222,7 +1228,6 @@
             renderCalendar();
         });
 
-        // Synchronisation des champs date avec la sélection
         document.getElementById('start-date-input').addEventListener('change', (e) => {
             selectedStart = e.target.value || null;
             if (selectedStart && selectedEnd && selectedEnd < selectedStart) {
@@ -1254,7 +1259,6 @@
             renderCalendar();
         });
 
-        // Soumission du formulaire
         document.getElementById('booking-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const nameInput = document.getElementById('guest-name');
@@ -1289,26 +1293,24 @@
 
             try {
                 await createReservation(name, selectedStart, selectedEnd, 'pending');
-                // Déclenche la notification téléphone pour les administrateurs
-                sendAdminNotification(name, selectedStart, selectedEnd);
+                await sendAdminNotification(name, selectedStart, selectedEnd);
                 nameInput.value = '';
                 selectedStart = null;
                 selectedEnd = null;
                 syncDateInputsFromSelection();
                 updateSummary();
-                showToast('Demande enregistrée ! Elle est en attente d\'approbation par Didile et Pascalou.', 'success');
             } finally {
                 submitBtn.disabled = false;
             }
         });
 
-        // Initialisation Firebase Firestore temps réel (avec repli localStorage si hors ligne)
         function initApp() {
             const todayISO = toLocalISO(new Date());
             document.getElementById('start-date-input').min = todayISO;
             document.getElementById('end-date-input').min = todayISO;
 
             reservations = loadFromLocalStorage();
+            knownReservationIds = new Set(reservations.map(r => r.id));
             updateSummary();
             onReservationsUpdated();
             refreshIcons();
@@ -1323,7 +1325,7 @@
                         (snapshot) => {
                             isFirestoreLive = true;
                             setSyncStatus('live');
-                            reservations = snapshot.docs.map(doc => {
+                            const nextList = snapshot.docs.map(doc => {
                                 const data = doc.data();
                                 return {
                                     id: doc.id,
@@ -1334,6 +1336,20 @@
                                     createdAt: data.createdAt || 0
                                 };
                             });
+
+                            if (hasInitialSnapshot) {
+                                const newPending = nextList.filter(r => r.status === 'pending' && !knownReservationIds.has(r.id));
+                                if (newPending.length > 0) {
+                                    const first = newPending[0];
+                                    showToast(`Nouvelle demande : ${first.name} (${formatShortDate(first.startDate)} → ${formatShortDate(first.endDate)})`, 'info');
+                                    playAlertChime();
+                                }
+                            } else {
+                                hasInitialSnapshot = true;
+                            }
+
+                            knownReservationIds = new Set(nextList.map(r => r.id));
+                            reservations = nextList;
                             saveToLocalStorage(reservations);
                             onReservationsUpdated();
                         },
