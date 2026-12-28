@@ -77,6 +77,7 @@
         }
         .calendar-day {
             transition: all 0.15s ease;
+            overflow: hidden;
         }
         .calendar-day:active:not(:disabled) {
             transform: scale(0.95);
@@ -561,23 +562,18 @@
 
         let db = null;
         let isFirestoreLive = false;
-        let isAdminAuthenticated = false;
-        let currentDate = new Date();
-        let selectedStart = null; // 'YYYY-MM-DD'
-        let selectedEnd = null;   // 'YYYY-MM-DD'
         let reservations = [];
+        let currentDate = new Date();
+        let selectedStart = null;
+        let selectedEnd = null;
+        let isAdminAuthenticated = false;
         let activeAdminTab = 'requests';
 
-        function refreshIcons() {
-            if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                window.lucide.createIcons();
-            }
-        }
-
-        function toLocalISO(dateObj) {
-            const y = dateObj.getFullYear();
-            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-            const d = String(dateObj.getDate()).padStart(2, '0');
+        // Conversion d'une Date locale en chaîne YYYY-MM-DD sans décalage UTC
+        function toLocalISO(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
             return `${y}-${m}-${d}`;
         }
 
@@ -587,53 +583,49 @@
         }
 
         function formatShortDate(isoStr) {
-            if (!isoStr) return 'Sélectionner...';
+            if (!isoStr) return '';
             return parseLocalISO(isoStr).toLocaleDateString('fr-FR', {
-                weekday: 'short', day: 'numeric', month: 'short'
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
             });
         }
 
-        function calculateNightsAndDays(startISO, endISO) {
-            if (!startISO || !endISO) return { nights: 0, days: 0 };
-            const s = parseLocalISO(startISO);
-            const e = parseLocalISO(endISO);
-            const diffDays = Math.round((e - s) / (1000 * 60 * 60 * 24));
-            if (diffDays < 0) return { nights: 0, days: 0 };
-            return { nights: diffDays, days: diffDays + 1 };
+        function diffNights(startISO, endISO) {
+            if (!startISO || !endISO || endISO <= startISO) return 0;
+            const msPerDay = 24 * 60 * 60 * 1000;
+            return Math.round((parseLocalISO(endISO) - parseLocalISO(startISO)) / msPerDay);
         }
 
         function formatDuration(startISO, endISO) {
-            const { nights, days } = calculateNightsAndDays(startISO, endISO);
-            if (nights === 0 && days === 0) return '0 nuit · 0 jour';
-            const nLabel = nights <= 1 ? 'nuit' : 'nuits';
-            const dLabel = days <= 1 ? 'jour' : 'jours';
-            return `${nights} ${nLabel} · ${days} ${dLabel}`;
+            const nights = diffNights(startISO, endISO);
+            const days = nights > 0 ? nights + 1 : 0;
+            return `${nights} nuit${nights > 1 ? 's' : ''} · ${days} jour${days > 1 ? 's' : ''}`;
         }
 
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const styles = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-red-600 text-white',
-                warning: 'bg-amber-500 text-white',
-                info: 'bg-ocean-800 text-white'
-            };
-            toast.className = `animate-toast pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg text-sm font-semibold ${styles[type] || styles.info}`;
-            toast.innerHTML = `<span class="flex-1">${message}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateX(100%)';
-                toast.style.transition = 'all 0.25s ease';
-                setTimeout(() => toast.remove(), 260);
-            }, 3400);
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (err) {
+                console.error('Erreur lecture localStorage :', err);
+                return [];
+            }
+        }
+
+        function saveToLocalStorage(items) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            } catch (err) {
+                console.error('Erreur sauvegarde localStorage :', err);
+            }
         }
 
         function setSyncStatus(mode) {
             const pill = document.getElementById('header-sync-pill');
             const dot = document.getElementById('sync-dot');
             const label = document.getElementById('sync-status');
+            if (!pill || !dot || !label) return;
 
             if (mode === 'live') {
                 pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
@@ -642,40 +634,66 @@
             } else {
                 pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
                 dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-                label.textContent = 'Hors ligne / Local';
+                label.textContent = 'Mode local';
             }
         }
 
-        function loadFromLocalStorage() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return [];
-                const parsed = JSON.parse(raw);
-                return Array.isArray(parsed) ? parsed : [];
-            } catch {
-                return [];
+        function refreshIcons() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
             }
         }
 
-        function saveToLocalStorage(list) {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-            } catch {
-                // Ignore storage quota errors
-            }
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                warning: 'bg-amber-500 text-white border-amber-600',
+                info: 'bg-ocean-800 text-white border-ocean-900',
+                error: 'bg-red-600 text-white border-red-700'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto animate-toast px-4 py-3 rounded-2xl shadow-lg border text-sm font-semibold flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3500);
         }
 
-        function getBookingForDate(isoStr) {
+        function getDayOccupancy(isoStr) {
             const active = reservations.filter(r => r.status === 'confirmed' || r.status === 'pending');
-            const confirmed = active.find(r => r.status === 'confirmed' && isoStr >= r.startDate && isoStr <= r.endDate);
-            if (confirmed) return confirmed;
-            return active.find(r => r.status === 'pending' && isoStr >= r.startDate && isoStr <= r.endDate) || null;
+            // Un séjour occupe la matinée si startDate < isoStr <= endDate
+            // (il est là au réveil / il part le matin)
+            const morningCandidates = active.filter(r => r.startDate < isoStr && isoStr <= r.endDate);
+            const morning = morningCandidates.find(r => r.status === 'confirmed') || morningCandidates[0] || null;
+
+            // Un séjour occupe la soirée/nuit si startDate <= isoStr < endDate
+            // (il arrive l'après-midi / il passe la nuit)
+            const eveningCandidates = active.filter(r => r.startDate <= isoStr && isoStr < r.endDate);
+            const evening = eveningCandidates.find(r => r.status === 'confirmed') || eveningCandidates[0] || null;
+
+            return { morning, evening };
+        }
+
+        function getBookingColorHex(booking) {
+            if (!booking) return '#ecfeff'; // cyan-50 (libre)
+            return booking.status === 'confirmed' ? '#059669' : '#fbbf24'; // emerald-600 / amber-400
         }
 
         function hasOverlap(startISO, endISO) {
+            if (!startISO || !endISO || endISO <= startISO) return false;
             return reservations.some(r => {
                 if (r.status !== 'confirmed' && r.status !== 'pending') return false;
-                return !(endISO < r.startDate || startISO > r.endDate);
+                // Inégalité stricte sur les intervalles de nuitées [start, end)
+                return startISO < r.endDate && endISO > r.startDate;
             });
         }
 
@@ -701,89 +719,179 @@
 
             for (let i = 0; i < offset; i++) {
                 const empty = document.createElement('div');
-                empty.className = 'h-11 sm:h-12';
+                empty.className = 'h-12 sm:h-14';
                 grid.appendChild(empty);
             }
 
             for (let day = 1; day <= daysInMonth; day++) {
                 const iso = toLocalISO(new Date(year, month, day));
                 const isPast = iso < todayISO;
-                const booking = getBookingForDate(iso);
+                const { morning, evening } = getDayOccupancy(iso);
                 const inSelection = isDateInSelection(iso);
                 const isEdge = iso === selectedStart || iso === selectedEnd;
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
 
-                let classes = 'calendar-day relative h-11 sm:h-12 rounded-xl flex flex-col items-center justify-center text-sm font-semibold select-none ';
+                let classes = 'calendar-day relative h-12 sm:h-14 rounded-xl flex flex-col items-center justify-center text-sm font-semibold select-none border ';
+                let inlineStyle = '';
+                let badgeText = '';
+                let textClass = 'text-ocean-900';
 
-                if (booking) {
-                    if (booking.status === 'confirmed') {
-                        classes += 'bg-emerald-600 text-white shadow-xs cursor-pointer hover:bg-emerald-700';
-                    } else {
-                        classes += 'bg-amber-400 text-amber-950 shadow-xs cursor-pointer hover:bg-amber-500';
-                    }
-                    const statusLabel = booking.status === 'confirmed' ? 'Confirmé' : 'En attente';
-                    btn.title = `${booking.name} (${statusLabel}) • ${formatShortDate(booking.startDate)} → ${formatShortDate(booking.endDate)}`;
-                    btn.addEventListener('click', () => showBookingBanner(booking));
+                const isFullOccupied = morning && evening && morning.id === evening.id;
+                const isTransition = morning && evening && morning.id !== evening.id;
+                const isArrivalOnly = !morning && evening;
+                const isDepartureOnly = morning && !evening;
+
+                if (isFullOccupied) {
+                    const isConf = morning.status === 'confirmed';
+                    classes += isConf
+                        ? 'bg-emerald-600 text-white border-emerald-700 cursor-pointer hover:bg-emerald-700'
+                        : 'bg-amber-400 text-amber-950 border-amber-500 cursor-pointer hover:bg-amber-500';
+                    textClass = isConf ? 'text-white' : 'text-amber-950';
+                    badgeText = morning.name;
+                    btn.title = `${morning.name} (${isConf ? 'Confirmé' : 'En attente'}) • ${formatShortDate(morning.startDate)} → ${formatShortDate(morning.endDate)}`;
+                    btn.addEventListener('click', () => showBookingBanner(morning, null));
+                } else if (isTransition) {
+                    const leftHex = getBookingColorHex(morning);
+                    const rightHex = getBookingColorHex(evening);
+                    inlineStyle = `background: linear-gradient(135deg, ${leftHex} 49%, #ffffff 49%, #ffffff 51%, ${rightHex} 51%);`;
+                    classes += 'border-slate-300 cursor-pointer hover:opacity-95 shadow-xs';
+                    textClass = 'text-slate-900 bg-white/85 px-1.5 py-0.5 rounded-md shadow-xs leading-none';
+                    badgeText = `${morning.name} / ${evening.name}`;
+                    btn.title = `Départ ${morning.name} le matin / Arrivée ${evening.name} l'après-midi`;
+                    btn.addEventListener('click', () => showBookingBanner(morning, evening));
+                } else if (isArrivalOnly) {
+                    const rightHex = getBookingColorHex(evening);
+                    inlineStyle = `background: linear-gradient(135deg, #ecfeff 49%, #cbd5e1 49%, #cbd5e1 51%, ${rightHex} 51%);`;
+                    classes += 'border-cyan-300 cursor-pointer hover:opacity-95';
+                    textClass = 'text-slate-900 bg-white/85 px-1.5 py-0.5 rounded-md leading-none';
+                    badgeText = `→ ${evening.name}`;
+                    btn.title = `Matin libre · Arrivée ${evening.name} l'après-midi (cliquer pour finir un séjour ce jour)`;
+                    btn.addEventListener('click', () => {
+                        showBookingBanner(null, evening);
+                        if (!isPast) handleDayClick(iso);
+                    });
+                } else if (isDepartureOnly) {
+                    const leftHex = getBookingColorHex(morning);
+                    inlineStyle = `background: linear-gradient(135deg, ${leftHex} 49%, #cbd5e1 49%, #cbd5e1 51%, #ecfeff 51%);`;
+                    classes += 'border-cyan-300 cursor-pointer hover:opacity-95';
+                    textClass = 'text-slate-900 bg-white/85 px-1.5 py-0.5 rounded-md leading-none';
+                    badgeText = `${morning.name} →`;
+                    btn.title = `Départ ${morning.name} le matin · Nuit libre ! (cliquer pour arriver ce jour)`;
+                    btn.addEventListener('click', () => {
+                        showBookingBanner(morning, null);
+                        if (!isPast) handleDayClick(iso);
+                    });
                 } else if (isPast) {
                     btn.disabled = true;
-                    classes += 'bg-slate-50 text-slate-300 cursor-not-allowed';
+                    classes += 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed';
+                    textClass = 'text-slate-300';
                 } else if (inSelection) {
                     classes += isEdge
-                        ? 'bg-coral-500 text-white ring-2 ring-coral-200 cursor-pointer shadow-sm'
-                        : 'bg-coral-100 text-coral-900 border border-coral-300 cursor-pointer';
+                        ? 'bg-coral-500 text-white border-coral-600 ring-2 ring-coral-200 cursor-pointer shadow-sm'
+                        : 'bg-coral-100 text-coral-900 border-coral-300 cursor-pointer';
+                    textClass = isEdge ? 'text-white' : 'text-coral-900';
                     btn.addEventListener('click', () => handleDayClick(iso));
                 } else {
-                    classes += 'bg-cyan-50/80 hover:bg-cyan-100 text-ocean-900 border border-cyan-200/70 cursor-pointer';
+                    classes += 'bg-cyan-50/80 hover:bg-cyan-100 text-ocean-900 border-cyan-200/70 cursor-pointer';
                     btn.addEventListener('click', () => handleDayClick(iso));
                 }
 
-                if (iso === todayISO && !booking && !inSelection) {
+                if (inSelection && (isArrivalOnly || isDepartureOnly)) {
+                    classes += isEdge ? ' ring-2 ring-coral-500' : ' ring-2 ring-coral-300';
+                }
+
+                if (iso === todayISO && !isFullOccupied && !isTransition && !inSelection) {
                     classes += ' ring-2 ring-ocean-500';
                 }
 
                 btn.className = classes;
-                btn.innerHTML = `<span>${day}</span>${booking ? `<span class="text-[9px] leading-none opacity-95 truncate max-w-[90%] font-bold">${booking.name}</span>` : ''}`;
+                if (inlineStyle) btn.setAttribute('style', inlineStyle);
+
+                btn.innerHTML = `
+                    <span class="relative z-10 text-xs sm:text-sm font-bold ${textClass}">${day}</span>
+                    ${badgeText ? `<span class="relative z-10 text-[8.5px] leading-tight mt-0.5 truncate max-w-[94%] font-bold px-1 rounded ${isFullOccupied ? (morning.status === 'confirmed' ? 'text-white/95' : 'text-amber-950') : 'bg-white/80 text-slate-900'}">${badgeText}</span>` : ''}
+                `;
                 grid.appendChild(btn);
             }
         }
 
-        function showBookingBanner(booking) {
+        function showBookingBanner(morningBooking, eveningBooking) {
             const banner = document.getElementById('day-info-banner');
-            const isConfirmed = booking.status === 'confirmed';
-            banner.className = `mt-4 p-3 rounded-2xl border text-xs font-medium flex items-center justify-between gap-2 ${
-                isConfirmed ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'
-            }`;
-            banner.innerHTML = `
-                <div>
-                    <strong class="text-sm">${booking.name}</strong>
-                    <span class="ml-1.5 opacity-80">(${isConfirmed ? 'Confirmé' : 'En attente'})</span>
-                    <div class="mt-0.5">${formatShortDate(booking.startDate)} → ${formatShortDate(booking.endDate)} · ${formatDuration(booking.startDate, booking.endDate)}</div>
-                </div>
-                <button type="button" id="close-day-banner" class="p-1 rounded-lg hover:bg-black/5 cursor-pointer font-bold">✕</button>
-            `;
+            if (!morningBooking && !eveningBooking) {
+                banner.classList.add('hidden');
+                return;
+            }
+
+            if (morningBooking && eveningBooking && morningBooking.id !== eveningBooking.id) {
+                banner.className = 'mt-4 p-3 rounded-2xl border text-xs font-medium flex items-center justify-between gap-2 bg-ocean-50 border-ocean-200 text-ocean-950';
+                banner.innerHTML = `
+                    <div>
+                        <div class="font-bold text-sm">Jour de transition</div>
+                        <div class="mt-0.5">Matin (départ) : <strong>${morningBooking.name}</strong> (${morningBooking.status === 'confirmed' ? 'Confirmé' : 'En attente'})</div>
+                        <div>Soir (arrivée) : <strong>${eveningBooking.name}</strong> (${eveningBooking.status === 'confirmed' ? 'Confirmé' : 'En attente'})</div>
+                    </div>
+                    <button type="button" id="close-day-banner" class="p-1 rounded-lg hover:bg-black/5 cursor-pointer font-bold">✕</button>
+                `;
+            } else {
+                const b = eveningBooking || morningBooking;
+                const isConfirmed = b.status === 'confirmed';
+                const roleLabel = (!morningBooking && eveningBooking)
+                    ? 'Arrivée après-midi · matin libre'
+                    : (morningBooking && !eveningBooking)
+                        ? 'Départ matin · nuit libre !'
+                        : (isConfirmed ? 'Confirmé' : 'En attente');
+
+                banner.className = `mt-4 p-3 rounded-2xl border text-xs font-medium flex items-center justify-between gap-2 ${
+                    isConfirmed ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'
+                }`;
+                banner.innerHTML = `
+                    <div>
+                        <strong class="text-sm">${b.name}</strong>
+                        <span class="ml-1.5 opacity-85">(${roleLabel})</span>
+                        <div class="mt-0.5">${formatShortDate(b.startDate)} → ${formatShortDate(b.endDate)} · ${formatDuration(b.startDate, b.endDate)}</div>
+                    </div>
+                    <button type="button" id="close-day-banner" class="p-1 rounded-lg hover:bg-black/5 cursor-pointer font-bold">✕</button>
+                `;
+            }
             document.getElementById('close-day-banner').addEventListener('click', () => banner.classList.add('hidden'));
         }
 
         function handleDayClick(iso) {
             document.getElementById('form-error').classList.add('hidden');
-            document.getElementById('day-info-banner').classList.add('hidden');
+            const { morning, evening } = getDayOccupancy(iso);
 
             if (!selectedStart || (selectedStart && selectedEnd)) {
+                // Pour démarrer un séjour ce jour, il faut que la nuit soit libre (pas d'arrivée le soir)
+                if (evening) {
+                    showToast('Cette nuit est déjà occupée. Choisissez un jour libre ou un jour de départ.', 'warning');
+                    return;
+                }
                 selectedStart = iso;
                 selectedEnd = null;
             } else {
-                if (iso < selectedStart) {
-                    selectedEnd = selectedStart;
-                    selectedStart = iso;
-                } else {
-                    selectedEnd = iso;
+                if (iso === selectedStart) {
+                    showToast('Un séjour doit durer au moins 1 nuit (sélectionnez un jour de départ différent).', 'warning');
+                    return;
                 }
-                if (hasOverlap(selectedStart, selectedEnd)) {
-                    showToast('Cette période chevauche un séjour déjà demandé ou confirmé.', 'warning');
-                    selectedStart = iso;
-                    selectedEnd = null;
+
+                let newStart = selectedStart;
+                let newEnd = iso;
+                if (iso < selectedStart) {
+                    newStart = iso;
+                    newEnd = selectedStart;
+                }
+
+                if (hasOverlap(newStart, newEnd)) {
+                    showToast('Cette période chevauche une nuit déjà réservée.', 'warning');
+                    if (!evening) {
+                        selectedStart = iso;
+                        selectedEnd = null;
+                    }
+                } else {
+                    selectedStart = newStart;
+                    selectedEnd = newEnd;
                 }
             }
             syncDateInputsFromSelection();
@@ -1141,13 +1249,18 @@
                 errorEl.classList.remove('hidden');
                 return;
             }
+            if (selectedEnd <= selectedStart) {
+                errorText.textContent = 'La date de départ doit être postérieure à la date d\'arrivée (minimum 1 nuit).';
+                errorEl.classList.remove('hidden');
+                return;
+            }
             if (!name) {
                 errorText.textContent = 'Veuillez saisir un nom.';
                 errorEl.classList.remove('hidden');
                 return;
             }
             if (hasOverlap(selectedStart, selectedEnd)) {
-                errorText.textContent = 'Ces dates chevauchent un séjour existant.';
+                errorText.textContent = 'Ces nuits chevauchent un séjour existant.';
                 errorEl.classList.remove('hidden');
                 return;
             }
