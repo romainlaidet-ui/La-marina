@@ -1028,17 +1028,13 @@
         }
 
         async function sendEmailNotification(name, startDate, endDate) {
-            if (
-                !window.emailjs ||
-                EMAILJS_PUBLIC_KEY === 'TA_CLE_PUBLIQUE' ||
-                EMAILJS_SERVICE_ID === 'TON_SERVICE_ID' ||
-                EMAILJS_TEMPLATE_ID === 'TON_TEMPLATE_ID'
-            ) {
-                console.info('EmailJS non configuré : renseigne tes identifiants dans le code.');
+            if (!window.emailjs) {
+                showToast('EmailJS non chargé (bloqueur de pub ?)', 'error');
                 return;
             }
 
             try {
+                window.emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
                 await window.emailjs.send(
                     EMAILJS_SERVICE_ID,
                     EMAILJS_TEMPLATE_ID,
@@ -1047,11 +1043,13 @@
                         start_date: formatShortDate(startDate),
                         end_date: formatShortDate(endDate),
                         duration: formatDuration(startDate, endDate)
-                    },
-                    { publicKey: EMAILJS_PUBLIC_KEY }
+                    }
                 );
+                showToast('E-mail de notification envoyé !', 'success');
             } catch (err) {
                 console.error('Erreur lors de l’envoi EmailJS :', err);
+                const detail = err?.text || err?.message || 'Erreur inconnue';
+                showToast(`Échec e-mail : ${detail}`, 'error');
             }
         }
 
