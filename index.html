@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Marina - Calendrier Partagé</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        ocean: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                            950: '#082f49',
+                        },
+                        sand: {
+                            50: '#fdfbf7',
+                            100: '#f8f3e6',
+                            200: '#efe3c6',
+                        },
+                        coral: {
+                            50: '#fff5f2',
+                            100: '#ffe6de',
+                            500: '#f97316',
+                            600: '#ea580c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #fdfbf7;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(186, 230, 253, 0.35) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(254, 215, 170, 0.28) 0px, transparent 50%),
+                radial-gradient(at 50% 100%, rgba(224, 242, 254, 0.4) 0px, transparent 50%);
+            min-height: 100vh;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .wave-header {
+            position: relative;
+            overflow: hidden;
+        }
+        .calendar-day {
+            transition: all 0.15s ease;
+            overflow: hidden;
+        }
+        .calendar-day:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes fadeUp {
+            from { transform: translateY(12px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-toast {
+            animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .animate-fade-up {
+            animation: fadeUp 0.25s ease-out;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-ocean-200 selection:text-ocean-900 pb-12">
+
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+    <header class="wave-header bg-sky-200 text-ocean-950 shadow-lg min-h-[150px] sm:min-h-[164px] flex flex-col justify-between">
+        <div class="absolute inset-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
+            <svg class="w-full h-full object-cover" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="sables-sky" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#38bdf8"/>
+                        <stop offset="58%" stop-color="#7dd3fc"/>
+                        <stop offset="100%" stop-color="#e0f2fe"/>
+                    </linearGradient>
+                    <linearGradient id="sables-sun" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#fef9c3"/>
+                        <stop offset="55%" stop-color="#fde047"/>
+                        <stop offset="100%" stop-color="#fb923c"/>
+                    </linearGradient>
+                    <linearGradient id="sables-sea" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#0284c7"/>
+                        <stop offset="45%" stop-color="#06b6d4"/>
+                        <stop offset="80%" stop-color="#22d3ee"/>
+                        <stop offset="100%" stop-color="#0ea5e9"/>
+                    </linearGradient>
+                    <linearGradient id="sables-sand" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#fef3c7"/>
+                        <stop offset="55%" stop-color="#fde68a"/>
+                        <stop offset="100%" stop-color="#f5d08a"/>
+                    </linearGradient>
+                </defs>
+
+                <rect width="1200" height="240" fill="url(#sables-sky)"/>
+                <g fill="#ffffff" opacity="0.72">
+                    <ellipse cx="520" cy="42" rx="46" ry="11"/>
+                    <ellipse cx="545" cy="36" rx="28" ry="11"/>
+                    <ellipse cx="835" cy="34" rx="52" ry="10"/>
+                    <ellipse cx="1120" cy="48" rx="40" ry="9"/>
+                </g>
+                <circle cx="965" cy="58" r="56" fill="#fef08a" opacity="0.38"/>
+                <circle cx="965" cy="58" r="36" fill="#fde047" opacity="0.55"/>
+                <circle cx="965" cy="58" r="25" fill="url(#sables-sun)" stroke="#fffbeb" stroke-width="2.5"/>
+                <g stroke="#0c4a6e" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.72">
+                    <path d="M745,46 Q753,38 761,46 Q769,38 777,46"/>
+                    <path d="M792,31 Q798,25 804,31 Q810,25 816,31" stroke-width="1.8"/>
+                    <path d="M1050,36 Q1057,29 1064,36 Q1071,29 1078,36" stroke-width="1.9"/>
+                </g>
+
+                <g>
+                    <rect x="0" y="114" width="1200" height="10" fill="#f8fafc"/>
+                    <rect x="0" y="122" width="1200" height="4" fill="#cbd5e1"/>
+
+                    <rect x="28" y="84" width="38" height="30" fill="#fff7ed" stroke="#94a3b8" stroke-width="1"/>
+                    <polygon points="25,84 47,72 69,84" fill="#334155"/>
+                    <rect x="70" y="90" width="34" height="24" fill="#e0f2fe" stroke="#94a3b8" stroke-width="1"/>
+                    <polygon points="68,90 87,80 106,90" fill="#c2410c"/>
+                    <rect x="108" y="78" width="44" height="36" fill="#fefce8" stroke="#94a3b8" stroke-width="1"/>
+                    <polygon points="105,78 130,65 155,78" fill="#1e293b"/>
+
+                    <rect x="440" y="86" width="42" height="28" fill="#fff1f2" stroke="#94a3b8" stroke-width="1"/>
+                    <polygon points="437,86 461,74 485,86" fill="#9a3412"/>
+                    <rect x="486" y="79" width="48" height="35" fill="#f0f9ff" stroke="#94a3b8" stroke-width="1"/>
+                    <polygon points="483,79 510,66 537,79" fill="#0f172a"/>
+                    <rect x="538" y="88" width="38" height="26" fill="#fef9c3" stroke="#94a3b8" stroke-width="1"/>
+                    <polygon points="535,88 557,78 579,88" fill="#b45309"/>
+
+                    <g fill="#0369a1" opacity="0.55">
+                        <rect x="36" y="91" width="5" height="6" rx="0.5"/>
+                        <rect x="46" y="91" width="5" height="6" rx="0.5"/>
+                        <rect x="118" y="86" width="6" height="7" rx="0.5"/>
+                        <rect x="132" y="86" width="6" height="7" rx="0.5"/>
+                        <rect x="496" y="87" width="6" height="7" rx="0.5"/>
+                        <rect x="512" y="87" width="6" height="7" rx="0.5"/>
+                    </g>
+                </g>
+
+                <g>
+                    <path d="M1035,134 L1200,130 L1200,145 L1030,145 Z" fill="#334155"/>
+                    <rect x="1096" y="74" width="18" height="56" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+                    <rect x="1096" y="86" width="18" height="9" fill="#ea580c"/>
+                    <rect x="1096" y="105" width="18" height="9" fill="#ea580c"/>
+                    <polygon points="1093,74 1105,58 1117,74" fill="#0f172a"/>
+                    <circle cx="1105" cy="68" r="3.5" fill="#fde047"/>
+                </g>
+
+                <path d="M0,126 Q260,118 520,128 T1040,126 T1200,130 L1200,240 L0,240 Z" fill="url(#sables-sea)"/>
+                <g transform="translate(835, 92)">
+                    <path d="M0,26 L38,26 L32,34 L6,34 Z" fill="#0f172a"/>
+                    <path d="M19,0 L19,24 L36,24 Z" fill="#ffffff" stroke="#0284c7" stroke-width="1"/>
+                    <path d="M17,5 L17,24 L3,24 Z" fill="#fef3c7" stroke="#ea580c" stroke-width="1"/>
+                </g>
+                <g transform="translate(918, 104) scale(0.75)">
+                    <path d="M0,26 L36,26 L30,33 L6,33 Z" fill="#0c4a6e"/>
+                    <path d="M18,2 L18,24 L34,24 Z" fill="#ffffff"/>
+                    <path d="M16,7 L16,24 L4,24 Z" fill="#e0f2fe"/>
+                </g>
+                <path d="M0,145 Q220,136 440,146 T880,144 T1200,149" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.82"/>
+                <path d="M120,156 Q340,150 560,158 T1020,155" stroke="#e0f2fe" stroke-width="2" fill="none" opacity="0.65"/>
+                <path d="M0,162 Q290,152 590,170 T1160,192 L1200,196 L1200,240 L0,240 Z" fill="url(#sables-sand)"/>
+                <path d="M0,162 Q290,152 590,170 T1160,192 L1200,196" stroke="#ffffff" stroke-width="4.5" fill="none"/>
+
+                <g transform="translate(565, 134)">
+                    <rect x="0" y="12" width="28" height="26" fill="#ffffff" stroke="#0369a1" stroke-width="1" rx="1"/>
+                    <rect x="4" y="12" width="5" height="26" fill="#0284c7"/>
+                    <rect x="14" y="12" width="5" height="26" fill="#0284c7"/>
+                    <rect x="23" y="12" width="5" height="26" fill="#0284c7"/>
+                    <polygon points="-2,12 14,1 30,12" fill="#0369a1"/>
+                    <g transform="translate(34, 4)">
+                        <rect x="0" y="12" width="28" height="26" fill="#ffffff" stroke="#c2410c" stroke-width="1" rx="1"/>
+                        <rect x="4" y="12" width="5" height="26" fill="#f97316"/>
+                        <rect x="14" y="12" width="5" height="26" fill="#f97316"/>
+                        <rect x="23" y="12" width="5" height="26" fill="#f97316"/>
+                        <polygon points="-2,12 14,1 30,12" fill="#ea580c"/>
+                    </g>
+                    <g transform="translate(68, 9)">
+                        <rect x="0" y="12" width="28" height="26" fill="#ffffff" stroke="#0369a1" stroke-width="1" rx="1"/>
+                        <rect x="4" y="12" width="5" height="26" fill="#0ea5e9"/>
+                        <rect x="14" y="12" width="5" height="26" fill="#0ea5e9"/>
+                        <rect x="23" y="12" width="5" height="26" fill="#0ea5e9"/>
+                        <polygon points="-2,12 14,1 30,12" fill="#075985"/>
+                    </g>
+                    <g transform="translate(102, 14)">
+                        <rect x="0" y="12" width="28" height="26" fill="#ffffff" stroke="#c2410c" stroke-width="1" rx="1"/>
+                        <rect x="4" y="12" width="5" height="26" fill="#f97316"/>
+                        <rect x="14" y="12" width="5" height="26" fill="#f97316"/>
+                        <rect x="23" y="12" width="5" height="26" fill="#f97316"/>
+                        <polygon points="-2,12 14,1 30,12" fill="#ea580c"/>
+                    </g>
+                </g>
+
+                <g transform="translate(360, 128)">
+                    <rect x="0" y="12" width="26" height="24" fill="#ffffff" stroke="#0369a1" stroke-width="1" rx="1"/>
+                    <rect x="4" y="12" width="5" height="24" fill="#0284c7"/>
+                    <rect x="14" y="12" width="5" height="24" fill="#0284c7"/>
+                    <polygon points="-2,12 13,2 28,12" fill="#0369a1"/>
+                    <g transform="translate(32, 4)">
+                        <rect x="0" y="12" width="26" height="24" fill="#ffffff" stroke="#c2410c" stroke-width="1" rx="1"/>
+                        <rect x="4" y="12" width="5" height="24" fill="#f97316"/>
+                        <rect x="14" y="12" width="5" height="24" fill="#f97316"/>
+                        <polygon points="-2,12 13,2 28,12" fill="#ea580c"/>
+                    </g>
+                </g>
+            </svg>
+        </div>
+
+        <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-3 relative z-10">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-white/85 backdrop-blur-md border border-white/90 shadow-md">
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-ocean-800 text-amber-200 flex items-center justify-center shadow-inner shrink-0">
+                        <i data-lucide="anchor" class="w-6 h-6 sm:w-7 sm:h-7"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ocean-950">La Marina</h1>
+                            <span id="header-sync-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
+                                <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                <span id="sync-status">Connexion...</span>
+                            </span>
+                        </div>
+                        <p class="text-ocean-800 text-xs sm:text-sm font-medium flex items-center gap-1.5 mt-0.5">
+                            <i data-lucide="waves" class="w-3.5 h-3.5 text-cyan-600"></i>
+                            Grande Plage des Sables-d'Olonne
+                        </p>
+                    </div>
+                </div>
+
+                <button id="open-admin-btn" class="relative inline-flex items-center gap-2 px-3.5 py-2.5 sm:px-4 rounded-2xl bg-white/85 hover:bg-white active:scale-95 border border-white/90 backdrop-blur-md text-ocean-950 text-sm font-bold transition shadow-md cursor-pointer shrink-0">
+                    <i data-lucide="lock" id="admin-btn-icon" class="w-4 h-4 text-ocean-700"></i>
+                    <span class="hidden sm:inline">Administration</span>
+                    <span class="sm:hidden">Admin</span>
+                    <span id="admin-badge" class="hidden absolute -top-2 -right-2 min-w-[22px] h-[22px] px-1.5 rounded-full bg-coral-500 text-white text-xs font-bold flex items-center justify-center shadow-md border-2 border-white">0</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="w-full overflow-hidden leading-none relative z-10">
+            <svg class="relative block w-full h-5 sm:h-6" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V95.8C59.71,118.11,140.83,94.17,208.18,70.28,247.34,56.39,285.15,63.16,321.39,56.44Z" fill="#fdfbf7"></path>
+            </svg>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 mt-2 sm:mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 px-1">
+            <p class="text-xs font-medium text-ocean-800">
+                Calendrier partagé en temps réel entre tous les appareils
+            </p>
+            <div class="flex items-center gap-3 text-xs font-semibold text-slate-600">
+                <span class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded bg-cyan-50 border border-cyan-200 inline-block"></span>
+                    Libre
+                </span>
+                <span class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded bg-amber-400 inline-block"></span>
+                    En attente
+                </span>
+                <span class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span>
+                    Confirmé
+                </span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+            <section class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-ocean-100/80 p-4 sm:p-6">
+                <div class="flex items-center justify-between mb-5">
+                    <button id="prev-month" class="p-2.5 rounded-xl bg-ocean-50 hover:bg-ocean-100 text-ocean-800 transition active:scale-95 cursor-pointer" aria-label="Mois précédent">
+                        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    </button>
+                    <div class="text-center">
+                        <h2 id="current-month-label" class="font-display text-lg sm:text-xl font-bold text-ocean-900 capitalize"></h2>
+                        <button id="today-btn" class="text-xs font-semibold text-ocean-600 hover:text-ocean-800 mt-0.5 cursor-pointer">Revenir à aujourd'hui</button>
+                    </div>
+                    <button id="next-month" class="p-2.5 rounded-xl bg-ocean-50 hover:bg-ocean-100 text-ocean-800 transition active:scale-95 cursor-pointer" aria-label="Mois suivant">
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-7 gap-1 sm:gap-2 mb-2 text-center">
+                    <div class="text-[11px] sm:text-xs font-bold text-slate-400 uppercase py-1">Lun</div>
+                    <div class="text-[11px] sm:text-xs font-bold text-slate-400 uppercase py-1">Mar</div>
+                    <div class="text-[11px] sm:text-xs font-bold text-slate-400 uppercase py-1">Mer</div>
+                    <div class="text-[11px] sm:text-xs font-bold text-slate-400 uppercase py-1">Jeu</div>
+                    <div class="text-[11px] sm:text-xs font-bold text-slate-400 uppercase py-1">Ven</div>
+                    <div class="text-[11px] sm:text-xs font-bold text-ocean-600 uppercase py-1">Sam</div>
+                    <div class="text-[11px] sm:text-xs font-bold text-ocean-600 uppercase py-1">Dim</div>
+                </div>
+
+                <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
+
+                <div id="day-info-banner" class="hidden mt-4 p-3 rounded-2xl border text-xs font-medium flex items-center justify-between gap-2"></div>
+
+                <p class="text-xs text-slate-500 mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-4 h-4 text-ocean-500 shrink-0"></i>
+                    <span>Cliquez sur une <strong>date d'arrivée</strong> puis sur une <strong>date de départ</strong> (ou utilisez les champs du formulaire).</span>
+                </p>
+            </section>
+
+            <section class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-ocean-100/80 p-5 sm:p-6 lg:sticky lg:top-6">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="w-9 h-9 rounded-xl bg-coral-50 text-coral-600 flex items-center justify-center">
+                        <i data-lucide="calendar-heart" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-lg font-bold text-ocean-900">Nouveau séjour au paradis</h3>
+                        <p class="text-xs text-slate-500">Les Sables-d'Olonne</p>
+                    </div>
+                </div>
+
+                <form id="booking-form" class="space-y-4">
+                    <div>
+                        <label for="guest-name" class="block text-sm font-semibold text-slate-700 mb-1.5">Nom <span class="text-coral-500">*</span></label>
+                        <div class="relative">
+                            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input
+                                type="text"
+                                id="guest-name"
+                                required
+                                placeholder="Ex : Potter, Baba, Copains..."
+                                autocomplete="name"
+                                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ocean-500/40 focus:border-ocean-500 text-sm font-medium transition"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="start-date-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Date d'arrivée</label>
+                            <input
+                                type="date"
+                                id="start-date-input"
+                                required
+                                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ocean-500/40 focus:border-ocean-500 text-sm font-medium transition"
+                            >
+                        </div>
+                        <div>
+                            <label for="end-date-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Date de départ</label>
+                            <input
+                                type="date"
+                                id="end-date-input"
+                                required
+                                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ocean-500/40 focus:border-ocean-500 text-sm font-medium transition"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="bg-sand-50 border border-sand-200 rounded-2xl p-3 flex items-center justify-between text-xs">
+                        <span class="text-slate-600 font-medium">Durée du séjour</span>
+                        <span id="summary-nights" class="font-bold text-ocean-700 bg-ocean-50 px-2.5 py-0.5 rounded-full">0 nuit · 0 jour</span>
+                    </div>
+
+                    <div id="form-error" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl p-2.5 flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                        <span id="form-error-text"></span>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button type="button" id="clear-selection-btn" class="hidden px-3.5 py-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-sm font-semibold transition cursor-pointer" title="Effacer la sélection">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                        <button type="submit" id="submit-booking-btn" class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-coral-500 to-orange-500 hover:from-coral-600 hover:to-orange-600 text-white font-bold text-sm shadow-md shadow-orange-500/20 transition active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>Demander une réservation</span>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-center text-slate-500 font-medium">
+                        Ta demande sera soumise à l'approbation de Didile et Pascalou.
+                    </p>
+                </form>
+            </section>
+        </div>
+
+        <section class="mt-6 sm:mt-8 bg-white rounded-3xl shadow-sm border border-ocean-100/80 p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-ocean-50 text-ocean-700 flex items-center justify-center">
+                        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-display text-base sm:text-lg font-bold text-ocean-900">Prochaines réservations</h3>
+                </div>
+                <span id="upcoming-count" class="text-xs font-semibold text-ocean-700 bg-ocean-50 px-2.5 py-1 rounded-full">0 séjour</span>
+            </div>
+
+            <div id="upcoming-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+    </main>
+
+    <div id="admin-auth-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div id="admin-auth-backdrop" class="absolute inset-0 bg-ocean-900/50 backdrop-blur-sm"></div>
+        <div class="relative bg-white rounded-3xl shadow-2xl border border-ocean-100 w-full max-w-sm p-6 animate-fade-up">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-ocean-50 text-ocean-700 flex items-center justify-center">
+                        <i data-lucide="lock" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-lg font-bold text-ocean-900">Accès Administrateur</h3>
+                        <p class="text-xs text-slate-500">Entrez le mot de passe pour continuer</p>
+                    </div>
+                </div>
+                <button id="close-auth-modal" class="p-2 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition cursor-pointer" aria-label="Fermer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="admin-auth-form" class="space-y-4">
+                <div>
+                    <label for="admin-password-input" class="block text-sm font-semibold text-slate-700 mb-1.5">Mot de passe</label>
+                    <input
+                        type="password"
+                        id="admin-password-input"
+                        required
+                        placeholder="••••••••"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ocean-500/40 focus:border-ocean-500 text-sm font-medium transition"
+                    >
+                </div>
+
+                <div id="auth-error" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl p-2.5 flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                    <span>Mot de passe incorrect. Veuillez réessayer.</span>
+                </div>
+
+                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-ocean-800 hover:bg-ocean-900 text-white font-bold text-sm shadow-md transition active:scale-[0.98] cursor-pointer">
+                    <i data-lucide="unlock" class="w-4 h-4"></i>
+                    <span>Déverrouiller</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="admin-overlay" class="fixed inset-0 bg-ocean-900/40 backdrop-blur-sm z-40 hidden transition-opacity"></div>
+    <aside id="admin-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
+        <div class="bg-gradient-to-r from-ocean-800 to-ocean-700 text-white p-5 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                    <i data-lucide="shield-check" class="w-5 h-5 text-amber-200"></i>
+                </div>
+                <div class="min-w-0">
+                    <h2 class="font-display text-lg font-bold truncate">Administration</h2>
+                    <p class="text-xs text-ocean-100 truncate">Validation par Didile et Pascalou</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="lock-admin-btn" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition cursor-pointer" title="Verrouiller la session">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span>Verrouiller</span>
+                </button>
+                <button id="close-admin-btn" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer" aria-label="Fermer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex border-b border-slate-100 bg-slate-50 px-4 pt-3 gap-2 shrink-0">
+            <button data-admin-tab="requests" class="admin-tab-btn flex-1 pb-2.5 text-sm font-bold border-b-2 border-ocean-600 text-ocean-800 transition cursor-pointer flex items-center justify-center gap-1.5">
+                <i data-lucide="inbox" class="w-4 h-4"></i>
+                <span>Demandes</span>
+                <span id="admin-tab-badge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-coral-500 text-white hidden">0</span>
+            </button>
+            <button data-admin-tab="confirmed" class="admin-tab-btn flex-1 pb-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-ocean-700 transition cursor-pointer flex items-center justify-center gap-1.5">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>Confirmées</span>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+            <div id="admin-seed-container" class="hidden">
+                <button id="seed-demo-btn" class="w-full py-2.5 px-4 rounded-2xl border border-dashed border-ocean-300 bg-ocean-50/60 hover:bg-ocean-100 text-ocean-800 text-xs font-bold transition cursor-pointer flex items-center justify-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Ajouter les exemples (Potter, Baba, Copains)</span>
+                </button>
+            </div>
+
+            <div id="admin-view-requests" class="space-y-3"></div>
+            <div id="admin-view-confirmed" class="space-y-3 hidden"></div>
+        </div>
+    </aside>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDGOa746jbE24sLqpTOAOV3PfacZYCGEGg",
+            authDomain: "la-marina-eebb0.firebaseapp.com",
+            projectId: "la-marina-eebb0",
+            storageBucket: "la-marina-eebb0.firebasestorage.app",
+            messagingSenderId: "724571290802",
+            appId: "1:724571290802:web:aef58ce9da6df467709dab"
+        };
+
+        const ADMIN_PASSWORD = 'marinafricaud';
+        const STORAGE_KEY = 'la_marina_reservations_v1';
+        const NTFY_TOPIC = 'la-marina-sables-784512';
+
+        let db = null;
+        let isFirestoreLive = false;
+        let hasInitialSnapshot = false;
+        let knownReservationIds = new Set();
+        let reservations = [];
+        let currentDate = new Date();
+        let selectedStart = null;
+        let selectedEnd = null;
+        let isAdminAuthenticated = false;
+        let activeAdminTab = 'requests';
+
+        function toLocalISO(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function parseLocalISO(isoStr) {
+            const [y, m, d] = isoStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function formatShortDate(isoStr) {
+            if (!isoStr) return '';
+            return parseLocalISO(isoStr).toLocaleDateString('fr-FR', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+
+        function diffNights(startISO, endISO) {
+            if (!startISO || !endISO) return 0;
+            const ms = parseLocalISO(endISO) - parseLocalISO(startISO);
+            return Math.max(0, Math.round(ms / (1000 * 60 * 60 * 24)));
+        }
+
+        function formatDuration(startISO, endISO) {
+            const nights = diffNights(startISO, endISO);
+            const days = nights + 1;
+            const nightLabel = nights > 1 ? 'nuits' : 'nuit';
+            const dayLabel = days > 1 ? 'jours' : 'jour';
+            return `${nights} ${nightLabel} · ${days} ${dayLabel}`;
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (err) {
+                console.error('Erreur lecture localStorage :', err);
+                return [];
+            }
+        }
+
+        function saveToLocalStorage(items) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            } catch (err) {
+                console.error('Erreur sauvegarde localStorage :', err);
+            }
+        }
+
+        function playAlertChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(660, ctx.currentTime);
+                osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.35);
+            } catch (_) {
+                // Ignorer si l'audio est bloqué par le navigateur
+            }
+        }
+
+        async function sendAdminNotification(name, startDate, endDate) {
+            if (!NTFY_TOPIC) return false;
+
+            const title = `La Marina - Demande de ${name}`;
+            const message = `Du ${formatShortDate(startDate)} au ${formatShortDate(endDate)} (${formatDuration(startDate, endDate)})`;
+
+            const params = new URLSearchParams({
+                title: title,
+                message: message,
+                priority: '4',
+                tags: 'calendar,beach_umbrella'
+            });
+            const url = `https://ntfy.sh/${NTFY_TOPIC}/publish?${params.toString()}`;
+
+            // Envoi direct vers ntfy.sh sans iframe (évite le blocage X-Frame-Options)
+            try {
+                fetch(url, { method: 'GET', mode: 'no-cors', keepalive: true }).catch(() => {});
+            } catch (_) {}
+
+            try {
+                if (navigator.sendBeacon) {
+                    navigator.sendBeacon(url);
+                }
+            } catch (_) {}
+
+            try {
+                const img = new Image();
+                img.src = url;
+            } catch (_) {}
+
+            return url;
+        }
+
+        function setSyncStatus(mode) {
+            const pill = document.getElementById('header-sync-pill');
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-status');
+            if (!pill || !dot || !label) return;
+
+            if (mode === 'live') {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                label.textContent = 'Synchronisé en direct';
+            } else {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                label.textContent = 'Mode local';
+            }
+        }
+
+        function refreshIcons() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                warning: 'bg-amber-500 text-white border-amber-600',
+                info: 'bg-ocean-800 text-white border-ocean-900',
+                error: 'bg-red-600 text-white border-red-700'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto animate-toast px-4 py-3 rounded-2xl shadow-lg border text-sm font-semibold flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3800);
+        }
+
+        function getDayOccupancy(isoStr) {
+            const active = reservations.filter(r => r.status === 'confirmed' || r.status === 'pending');
+            const morningCandidates = active.filter(r => r.startDate < isoStr && isoStr <= r.endDate);
+            const morning = morningCandidates.find(r => r.status === 'confirmed') || morningCandidates[0] || null;
+
+            const eveningCandidates = active.filter(r => r.startDate <= isoStr && isoStr < r.endDate);
+            const evening = eveningCandidates.find(r => r.status === 'confirmed') || eveningCandidates[0] || null;
+
+            return { morning, evening };
+        }
+
+        function getBookingColorHex(booking) {
+            if (!booking) return '#ecfeff';
+            return booking.status === 'confirmed' ? '#059669' : '#fbbf24';
+        }
+
+        function hasOverlap(startISO, endISO) {
+            if (!startISO || !endISO || endISO <= startISO) return false;
+            return reservations.some(r => {
+                if (r.status !== 'confirmed' && r.status !== 'pending') return false;
+                return startISO < r.endDate && endISO > r.startDate;
+            });
+        }
+
+        function isDateInSelection(isoStr) {
+            if (!selectedStart) return false;
+            if (!selectedEnd) return isoStr === selectedStart;
+            return isoStr >= selectedStart && isoStr <= selectedEnd;
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const label = document.getElementById('current-month-label');
+            grid.innerHTML = '';
+
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            label.textContent = new Date(year, month, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+
+            const firstOfMonth = new Date(year, month, 1);
+            const offset = (firstOfMonth.getDay() + 6) % 7;
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayISO = toLocalISO(new Date());
+
+            for (let i = 0; i < offset; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'h-12 sm:h-14';
+                grid.appendChild(empty);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const iso = toLocalISO(new Date(year, month, day));
+                const isPast = iso < todayISO;
+                const { morning, evening } = getDayOccupancy(iso);
+                const inSelection = isDateInSelection(iso);
+                const isEdge = iso === selectedStart || iso === selectedEnd;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+
+                let classes = 'calendar-day relative h-12 sm:h-14 rounded-xl flex flex-col items-center justify-center text-sm font-semibold select-none border ';
+                let inlineStyle = '';
+                let badgeText = '';
+                let textClass = 'text-ocean-900';
+
+                const isFullOccupied = morning && evening && morning.id === evening.id;
+                const isTransition = morning && evening && morning.id !== evening.id;
+                const isArrivalOnly = !morning && evening;
+                const isDepartureOnly = morning && !evening;
+
+                if (isFullOccupied) {
+                    const isConf = morning.status === 'confirmed';
+                    classes += isConf
+                        ? 'bg-emerald-600 text-white border-emerald-700 cursor-pointer hover:bg-emerald-700'
+                        : 'bg-amber-400 text-amber-950 border-amber-500 cursor-pointer hover:bg-amber-500';
+                    textClass = isConf ? 'text-white' : 'text-amber-950';
+                    badgeText = morning.name;
+                    btn.title = `${morning.name} (${isConf ? 'Confirmé' : 'En attente'}) • ${formatShortDate(morning.startDate)} → ${formatShortDate(morning.endDate)}`;
+                    btn.addEventListener('click', () => showBookingBanner(morning, null));
+                } else if (isTransition) {
+                    const leftHex = getBookingColorHex(morning);
+                    const rightHex = getBookingColorHex(evening);
+                    inlineStyle = `background: linear-gradient(135deg, ${leftHex} 49%, #ffffff 49%, #ffffff 51%, ${rightHex} 51%);`;
+                    classes += 'border-slate-300 cursor-pointer hover:opacity-95 shadow-xs';
+                    textClass = 'text-slate-900 bg-white/85 px-1.5 py-0.5 rounded-md shadow-xs leading-none';
+                    badgeText = `${morning.name} / ${evening.name}`;
+                    btn.addEventListener('click', () => showBookingBanner(morning, evening));
+                } else if (isArrivalOnly) {
+                    const rightHex = getBookingColorHex(evening);
+                    inlineStyle = `background: linear-gradient(135deg, #ecfeff 49%, #cbd5e1 49%, #cbd5e1 51%, ${rightHex} 51%);`;
+                    classes += 'border-cyan-300 cursor-pointer hover:opacity-95';
+                    textClass = 'text-slate-900 bg-white/85 px-1.5 py-0.5 rounded-md leading-none';
+                    badgeText = `→ ${evening.name}`;
+                    btn.addEventListener('click', () => {
+                        showBookingBanner(null, evening);
+                        if (!isPast) handleDayClick(iso);
+                    });
+                } else if (isDepartureOnly) {
+                    const leftHex = getBookingColorHex(morning);
+                    inlineStyle = `background: linear-gradient(135deg, ${leftHex} 49%, #cbd5e1 49%, #cbd5e1 51%, #ecfeff 51%);`;
+                    classes += 'border-cyan-300 cursor-pointer hover:opacity-95';
+                    textClass = 'text-slate-900 bg-white/85 px-1.5 py-0.5 rounded-md leading-none';
+                    badgeText = `${morning.name} →`;
+                    btn.addEventListener('click', () => {
+                        showBookingBanner(morning, null);
+                        if (!isPast) handleDayClick(iso);
+                    });
+                } else if (isPast) {
+                    btn.disabled = true;
+                    classes += 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed';
+                    textClass = 'text-slate-300';
+                } else if (inSelection) {
+                    classes += isEdge
+                        ? 'bg-coral-500 text-white border-coral-600 ring-2 ring-coral-200 cursor-pointer shadow-sm'
+                        : 'bg-coral-100 text-coral-900 border-coral-300 cursor-pointer';
+                    textClass = isEdge ? 'text-white' : 'text-coral-900';
+                    btn.addEventListener('click', () => handleDayClick(iso));
+                } else {
+                    classes += 'bg-cyan-50/80 hover:bg-cyan-100 text-ocean-900 border-cyan-200/70 cursor-pointer';
+                    btn.addEventListener('click', () => handleDayClick(iso));
+                }
+
+                if (inSelection && (isArrivalOnly || isDepartureOnly)) {
+                    classes += isEdge ? ' ring-2 ring-coral-500' : ' ring-2 ring-coral-300';
+                }
+
+                if (iso === todayISO && !isFullOccupied && !isTransition && !inSelection) {
+                    classes += ' ring-2 ring-ocean-500';
+                }
+
+                btn.className = classes;
+                if (inlineStyle) btn.setAttribute('style', inlineStyle);
+
+                btn.innerHTML = `
+                    <span class="relative z-10 text-xs sm:text-sm font-bold ${textClass}">${day}</span>
+                    ${badgeText ? `<span class="relative z-10 text-[8.5px] leading-tight mt-0.5 truncate max-w-[94%] font-bold px-1 rounded ${isFullOccupied ? (morning.status === 'confirmed' ? 'text-white/95' : 'text-amber-950') : 'bg-white/80 text-slate-900'}">${badgeText}</span>` : ''}
+                `;
+                grid.appendChild(btn);
+            }
+        }
+
+        function showBookingBanner(morningBooking, eveningBooking) {
+            const banner = document.getElementById('day-info-banner');
+            if (!morningBooking && !eveningBooking) {
+                banner.classList.add('hidden');
+                return;
+            }
+
+            if (morningBooking && eveningBooking && morningBooking.id !== eveningBooking.id) {
+                banner.className = 'mt-4 p-3 rounded-2xl border text-xs font-medium flex items-center justify-between gap-2 bg-ocean-50 border-ocean-200 text-ocean-950';
+                banner.innerHTML = `
+                    <div>
+                        <div class="font-bold text-sm">Jour de transition</div>
+                        <div class="mt-0.5">Matin (départ) : <strong>${morningBooking.name}</strong> (${morningBooking.status === 'confirmed' ? 'Confirmé' : 'En attente'})</div>
+                        <div>Soir (arrivée) : <strong>${eveningBooking.name}</strong> (${eveningBooking.status === 'confirmed' ? 'Confirmé' : 'En attente'})</div>
+                    </div>
+                    <button type="button" id="close-day-banner" class="p-1 rounded-lg hover:bg-black/5 cursor-pointer font-bold">✕</button>
+                `;
+            } else {
+                const b = eveningBooking || morningBooking;
+                const isConfirmed = b.status === 'confirmed';
+                const roleLabel = (!morningBooking && eveningBooking)
+                    ? 'Arrivée après-midi · matin libre'
+                    : (morningBooking && !eveningBooking)
+                        ? 'Départ matin · nuit libre !'
+                        : (isConfirmed ? 'Confirmé' : 'En attente');
+
+                banner.className = `mt-4 p-3 rounded-2xl border text-xs font-medium flex items-center justify-between gap-2 ${
+                    isConfirmed ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'
+                }`;
+                banner.innerHTML = `
+                    <div>
+                        <strong class="text-sm">${b.name}</strong>
+                        <span class="ml-1.5 opacity-85">(${roleLabel})</span>
+                        <div class="mt-0.5">${formatShortDate(b.startDate)} → ${formatShortDate(b.endDate)} · ${formatDuration(b.startDate, b.endDate)}</div>
+                    </div>
+                    <button type="button" id="close-day-banner" class="p-1 rounded-lg hover:bg-black/5 cursor-pointer font-bold">✕</button>
+                `;
+            }
+            document.getElementById('close-day-banner').addEventListener('click', () => banner.classList.add('hidden'));
+        }
+
+        function handleDayClick(iso) {
+            document.getElementById('form-error').classList.add('hidden');
+            const { evening } = getDayOccupancy(iso);
+
+            if (!selectedStart || (selectedStart && selectedEnd)) {
+                if (evening) {
+                    showToast('Cette nuit est déjà occupée. Choisissez un jour libre ou un jour de départ.', 'warning');
+                    return;
+                }
+                selectedStart = iso;
+                selectedEnd = null;
+            } else {
+                if (iso === selectedStart) {
+                    showToast('Un séjour doit durer au moins 1 nuit (sélectionnez un jour de départ différent).', 'warning');
+                    return;
+                }
+
+                let newStart = selectedStart;
+                let newEnd = iso;
+                if (iso < selectedStart) {
+                    newStart = iso;
+                    newEnd = selectedStart;
+                }
+
+                if (hasOverlap(newStart, newEnd)) {
+                    showToast('Cette période chevauche une nuit déjà réservée.', 'warning');
+                    if (!evening) {
+                        selectedStart = iso;
+                        selectedEnd = null;
+                    }
+                } else {
+                    selectedStart = newStart;
+                    selectedEnd = newEnd;
+                }
+            }
+            syncDateInputsFromSelection();
+            updateSummary();
+            renderCalendar();
+        }
+
+        function syncDateInputsFromSelection() {
+            document.getElementById('start-date-input').value = selectedStart || '';
+            document.getElementById('end-date-input').value = selectedEnd || '';
+        }
+
+        function updateSummary() {
+            const nightsEl = document.getElementById('summary-nights');
+            const clearBtn = document.getElementById('clear-selection-btn');
+            nightsEl.textContent = selectedStart && selectedEnd ? formatDuration(selectedStart, selectedEnd) : '0 nuit · 0 jour';
+            clearBtn.classList.toggle('hidden', !selectedStart && !selectedEnd);
+        }
+
+        function renderUpcoming() {
+            const list = document.getElementById('upcoming-list');
+            const countEl = document.getElementById('upcoming-count');
+            const todayISO = toLocalISO(new Date());
+
+            const items = reservations
+                .filter(r => (r.status === 'confirmed' || r.status === 'pending') && r.endDate >= todayISO)
+                .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+            countEl.textContent = `${items.length} séjour${items.length > 1 ? 's' : ''}`;
+
+            if (items.length === 0) {
+                list.innerHTML = '<p class="text-sm text-slate-400 col-span-full">Aucune réservation à venir pour le moment.</p>';
+                return;
+            }
+
+            list.innerHTML = items.map(r => {
+                const isConfirmed = r.status === 'confirmed';
+                const badge = isConfirmed
+                    ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Confirmé</span>'
+                    : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">En attente</span>';
+                return `
+                    <div class="p-3.5 rounded-2xl border ${isConfirmed ? 'border-emerald-200 bg-emerald-50/40' : 'border-amber-200 bg-amber-50/40'} flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-sm text-ocean-950 truncate">${r.name}</span>
+                            ${badge}
+                        </div>
+                        <div class="text-xs text-slate-600 font-medium">
+                            ${formatShortDate(r.startDate)} → ${formatShortDate(r.endDate)}
+                        </div>
+                        <div class="text-[11px] text-slate-500 font-semibold">${formatDuration(r.startDate, r.endDate)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateBadges() {
+            const pendingCount = reservations.filter(r => r.status === 'pending').length;
+            const mainBadge = document.getElementById('admin-badge');
+            const tabBadge = document.getElementById('admin-tab-badge');
+
+            if (pendingCount > 0) {
+                mainBadge.textContent = pendingCount;
+                mainBadge.classList.remove('hidden');
+                tabBadge.textContent = pendingCount;
+                tabBadge.classList.remove('hidden');
+            } else {
+                mainBadge.classList.add('hidden');
+                tabBadge.classList.add('hidden');
+            }
+        }
+
+        function renderAdminViews() {
+            const reqContainer = document.getElementById('admin-view-requests');
+            const confContainer = document.getElementById('admin-view-confirmed');
+            const seedContainer = document.getElementById('admin-seed-container');
+
+            seedContainer.classList.toggle('hidden', reservations.length > 0);
+
+            const pending = reservations
+                .filter(r => r.status === 'pending')
+                .sort((a, b) => a.startDate.localeCompare(b.startDate));
+            const confirmed = reservations
+                .filter(r => r.status === 'confirmed')
+                .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+            reqContainer.innerHTML = pending.length === 0
+                ? '<p class="text-sm text-slate-400 text-center py-8">Aucune demande en attente.</p>'
+                : pending.map(r => `
+                    <div class="p-4 rounded-2xl border border-amber-200 bg-amber-50/40 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-ocean-950 truncate">${r.name}</span>
+                            <span class="text-xs font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full shrink-0">${formatDuration(r.startDate, r.endDate)}</span>
+                        </div>
+                        <div class="text-xs text-slate-600 font-medium">${formatShortDate(r.startDate)} → ${formatShortDate(r.endDate)}</div>
+                        <div class="flex gap-2 pt-1">
+                            <button data-action="approve" data-id="${r.id}" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">Approuver</button>
+                            <button data-action="delete" data-id="${r.id}" class="py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition cursor-pointer">Refuser</button>
+                        </div>
+                    </div>
+                `).join('');
+
+            confContainer.innerHTML = confirmed.length === 0
+                ? '<p class="text-sm text-slate-400 text-center py-8">Aucun séjour confirmé.</p>'
+                : confirmed.map(r => `
+                    <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="font-bold text-ocean-950 truncate">${r.name}</div>
+                            <div class="text-xs text-slate-600">${formatShortDate(r.startDate)} → ${formatShortDate(r.endDate)}</div>
+                            <div class="text-[11px] text-emerald-700 font-semibold">${formatDuration(r.startDate, r.endDate)}</div>
+                        </div>
+                        <button data-action="delete" data-id="${r.id}" class="py-2 px-3 rounded-xl bg-white hover:bg-red-50 text-red-600 border border-slate-200 text-xs font-bold transition cursor-pointer shrink-0">Supprimer</button>
+                    </div>
+                `).join('');
+        }
+
+        function onReservationsUpdated() {
+            renderCalendar();
+            renderUpcoming();
+            updateBadges();
+            if (isAdminAuthenticated) {
+                renderAdminViews();
+            }
+        }
+
+        async function createReservation(name, startDate, endDate, status = 'pending') {
+            const payload = {
+                name,
+                startDate,
+                endDate,
+                status,
+                createdAt: Date.now()
+            };
+
+            if (isFirestoreLive && db) {
+                try {
+                    await db.collection('reservations').add(payload);
+                    return;
+                } catch (err) {
+                    console.error('Erreur Firestore lors de l’ajout :', err);
+                    setSyncStatus('local');
+                }
+            }
+
+            reservations = [...reservations, { id: 'local-' + Date.now() + Math.random().toString(36).slice(2, 6), ...payload }]
+                .sort((a, b) => a.startDate.localeCompare(b.startDate));
+            saveToLocalStorage(reservations);
+            onReservationsUpdated();
+        }
+
+        async function approveReservation(id) {
+            if (isFirestoreLive && db) {
+                try {
+                    await db.collection('reservations').doc(id).update({ status: 'confirmed' });
+                    return;
+                } catch (err) {
+                    console.error('Erreur Firestore lors de l’approbation :', err);
+                    setSyncStatus('local');
+                }
+            }
+
+            reservations = reservations.map(r => r.id === id ? { ...r, status: 'confirmed' } : r);
+            saveToLocalStorage(reservations);
+            onReservationsUpdated();
+        }
+
+        async function deleteReservation(id) {
+            if (isFirestoreLive && db) {
+                try {
+                    await db.collection('reservations').doc(id).delete();
+                    return;
+                } catch (err) {
+                    console.error('Erreur Firestore lors de la suppression :', err);
+                    setSyncStatus('local');
+                }
+            }
+
+            reservations = reservations.filter(r => r.id !== id);
+            saveToLocalStorage(reservations);
+            onReservationsUpdated();
+        }
+
+        async function seedDemoData() {
+            const base = new Date();
+            const addDays = (offset) => {
+                const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+                return toLocalISO(d);
+            };
+            await createReservation('Potter', addDays(4), addDays(7), 'confirmed');
+            await createReservation('Baba', addDays(11), addDays(14), 'pending');
+            await createReservation('Copains', addDays(20), addDays(24), 'confirmed');
+            showToast('Exemples ajoutés (Potter, Baba, Copains) !', 'success');
+        }
+
+        const authModal = document.getElementById('admin-auth-modal');
+        const authForm = document.getElementById('admin-auth-form');
+        const authInput = document.getElementById('admin-password-input');
+        const authError = document.getElementById('auth-error');
+        const overlay = document.getElementById('admin-overlay');
+        const drawer = document.getElementById('admin-drawer');
+
+        function updateAdminLockIcon() {
+            const icon = document.getElementById('admin-btn-icon');
+            if (icon) {
+                icon.setAttribute('data-lucide', isAdminAuthenticated ? 'unlock' : 'lock');
+                refreshIcons();
+            }
+        }
+
+        function openAuthModal() {
+            authError.classList.add('hidden');
+            authInput.value = '';
+            authModal.classList.remove('hidden');
+            setTimeout(() => authInput.focus(), 50);
+        }
+
+        function closeAuthModal() {
+            authModal.classList.add('hidden');
+            authError.classList.add('hidden');
+            authInput.value = '';
+        }
+
+        function openAdminDrawer() {
+            overlay.classList.remove('hidden');
+            drawer.classList.remove('translate-x-full');
+            renderAdminViews();
+            refreshIcons();
+        }
+
+        function closeAdminDrawer() {
+            overlay.classList.add('hidden');
+            drawer.classList.add('translate-x-full');
+            isAdminAuthenticated = false;
+            authInput.value = '';
+            updateAdminLockIcon();
+        }
+
+        document.getElementById('open-admin-btn').addEventListener('click', () => {
+            isAdminAuthenticated = false;
+            updateAdminLockIcon();
+            openAuthModal();
+        });
+
+        document.getElementById('close-auth-modal').addEventListener('click', closeAuthModal);
+        document.getElementById('admin-auth-backdrop').addEventListener('click', closeAuthModal);
+
+        authForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (authInput.value === ADMIN_PASSWORD) {
+                isAdminAuthenticated = true;
+                updateAdminLockIcon();
+                closeAuthModal();
+                openAdminDrawer();
+                showToast('Session administrateur déverrouillée.', 'success');
+            } else {
+                authError.classList.remove('hidden');
+                authInput.select();
+            }
+        });
+
+        document.getElementById('lock-admin-btn').addEventListener('click', () => {
+            closeAdminDrawer();
+            showToast('Session administrateur verrouillée.', 'info');
+        });
+        document.getElementById('close-admin-btn').addEventListener('click', closeAdminDrawer);
+        overlay.addEventListener('click', closeAdminDrawer);
+
+        document.getElementById('seed-demo-btn').addEventListener('click', seedDemoData);
+
+        document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeAdminTab = btn.dataset.adminTab;
+                document.querySelectorAll('.admin-tab-btn').forEach(b => {
+                    const active = b.dataset.adminTab === activeAdminTab;
+                    b.classList.toggle('border-ocean-600', active);
+                    b.classList.toggle('text-ocean-800', active);
+                    b.classList.toggle('font-bold', active);
+                    b.classList.toggle('border-transparent', !active);
+                    b.classList.toggle('text-slate-500', !active);
+                });
+                document.getElementById('admin-view-requests').classList.toggle('hidden', activeAdminTab !== 'requests');
+                document.getElementById('admin-view-confirmed').classList.toggle('hidden', activeAdminTab !== 'confirmed');
+            });
+        });
+
+        drawer.addEventListener('click', async (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn || !isAdminAuthenticated) return;
+            const { action, id } = btn.dataset;
+            if (action === 'approve') {
+                await approveReservation(id);
+                showToast('Séjour approuvé !', 'success');
+            } else if (action === 'delete') {
+                await deleteReservation(id);
+                showToast('Réservation supprimée.', 'info');
+            }
+        });
+
+        document.getElementById('prev-month').addEventListener('click', () => {
+            currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
+            renderCalendar();
+        });
+        document.getElementById('next-month').addEventListener('click', () => {
+            currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
+            renderCalendar();
+        });
+        document.getElementById('today-btn').addEventListener('click', () => {
+            currentDate = new Date();
+            renderCalendar();
+        });
+
+        document.getElementById('start-date-input').addEventListener('change', (e) => {
+            selectedStart = e.target.value || null;
+            if (selectedStart && selectedEnd && selectedEnd < selectedStart) {
+                selectedEnd = selectedStart;
+                document.getElementById('end-date-input').value = selectedEnd;
+            }
+            updateSummary();
+            renderCalendar();
+        });
+
+        document.getElementById('end-date-input').addEventListener('change', (e) => {
+            selectedEnd = e.target.value || null;
+            if (selectedStart && selectedEnd && selectedEnd < selectedStart) {
+                const tmp = selectedStart;
+                selectedStart = selectedEnd;
+                selectedEnd = tmp;
+                syncDateInputsFromSelection();
+            }
+            updateSummary();
+            renderCalendar();
+        });
+
+        document.getElementById('clear-selection-btn').addEventListener('click', () => {
+            selectedStart = null;
+            selectedEnd = null;
+            syncDateInputsFromSelection();
+            document.getElementById('form-error').classList.add('hidden');
+            updateSummary();
+            renderCalendar();
+        });
+
+        document.getElementById('booking-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById('guest-name');
+            const errorEl = document.getElementById('form-error');
+            const errorText = document.getElementById('form-error-text');
+            const name = nameInput.value.trim();
+
+            if (!selectedStart || !selectedEnd) {
+                errorText.textContent = 'Veuillez sélectionner une date d\'arrivée et une date de départ.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            if (selectedEnd <= selectedStart) {
+                errorText.textContent = 'La date de départ doit être postérieure à la date d\'arrivée (minimum 1 nuit).';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            if (!name) {
+                errorText.textContent = 'Veuillez saisir un nom.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            if (hasOverlap(selectedStart, selectedEnd)) {
+                errorText.textContent = 'Ces nuits chevauchent un séjour existant.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            errorEl.classList.add('hidden');
+            const submitBtn = document.getElementById('submit-booking-btn');
+            submitBtn.disabled = true;
+
+            try {
+                await createReservation(name, selectedStart, selectedEnd, 'pending');
+                const ntfyUrl = await sendAdminNotification(name, selectedStart, selectedEnd);
+                if (ntfyUrl) {
+                    const container = document.getElementById('toast-container');
+                    if (container) {
+                        const toast = document.createElement('div');
+                        toast.className = 'pointer-events-auto animate-toast px-4 py-3 rounded-2xl shadow-lg border bg-emerald-600 text-white border-emerald-700 text-xs font-semibold flex items-center justify-between gap-3';
+                        toast.innerHTML = `<span>Demande enregistrée !</span><a href="${ntfyUrl}" target="_blank" rel="noopener noreferrer" class="underline font-bold shrink-0">Envoyer l'alerte ntfy →</a>`;
+                        container.appendChild(toast);
+                        setTimeout(() => {
+                            toast.style.opacity = '0';
+                            toast.style.transition = 'all 0.25s ease';
+                            setTimeout(() => toast.remove(), 250);
+                        }, 8000);
+                    }
+                }
+                nameInput.value = '';
+                selectedStart = null;
+                selectedEnd = null;
+                syncDateInputsFromSelection();
+                updateSummary();
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+        function initApp() {
+            const todayISO = toLocalISO(new Date());
+            document.getElementById('start-date-input').min = todayISO;
+            document.getElementById('end-date-input').min = todayISO;
+
+            reservations = loadFromLocalStorage();
+            knownReservationIds = new Set(reservations.map(r => r.id));
+            updateSummary();
+            onReservationsUpdated();
+            refreshIcons();
+
+            try {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.firestore();
+
+                db.collection('reservations')
+                    .orderBy('startDate', 'asc')
+                    .onSnapshot(
+                        (snapshot) => {
+                            isFirestoreLive = true;
+                            setSyncStatus('live');
+                            const nextList = snapshot.docs.map(doc => {
+                                const data = doc.data();
+                                return {
+                                    id: doc.id,
+                                    name: data.name || data.guestName || 'Invité',
+                                    startDate: data.startDate,
+                                    endDate: data.endDate,
+                                    status: data.status || 'pending',
+                                    createdAt: data.createdAt || 0
+                                };
+                            });
+
+                            if (hasInitialSnapshot) {
+                                const newPending = nextList.filter(r => r.status === 'pending' && !knownReservationIds.has(r.id));
+                                if (newPending.length > 0) {
+                                    const first = newPending[0];
+                                    showToast(`Nouvelle demande : ${first.name} (${formatShortDate(first.startDate)} → ${formatShortDate(first.endDate)})`, 'info');
+                                    playAlertChime();
+                                }
+                            } else {
+                                hasInitialSnapshot = true;
+                            }
+
+                            knownReservationIds = new Set(nextList.map(r => r.id));
+                            reservations = nextList;
+                            saveToLocalStorage(reservations);
+                            onReservationsUpdated();
+                        },
+                        (error) => {
+                            console.error('Erreur de synchronisation Firestore :', error);
+                            isFirestoreLive = false;
+                            setSyncStatus('local');
+                        }
+                    );
+            } catch (err) {
+                console.error('Impossible d’initialiser Firebase :', err);
+                isFirestoreLive = false;
+                setSyncStatus('local');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
